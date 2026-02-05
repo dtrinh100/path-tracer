@@ -19,16 +19,16 @@ use vec3::Vec3;
 // distance functions instead.
 fn hit_sphere(center: Point3, radius: f64, r: &Ray) -> f64 {
     let origin_center = center - r.origin();
-    let a = Vec3::dot(r.direction(), r.direction());
-    let b = -2.0 * Vec3::dot(r.direction(), origin_center);
+    let a = r.direction().length_squared();
+    let h = Vec3::dot(r.direction(), origin_center);
     let c = Vec3::dot(origin_center, origin_center) - radius * radius;
-    let discriminant = b * b - 4.0 * a * c;
+    let discriminant = h * h - a * c;
 
     // Return -1.0 if it's a miss, otherwise return the solution to the quadratic equation
     if discriminant < 0.0 {
         -1.0
     } else {
-        (-b - discriminant.sqrt()) / (2.0 * a)
+        (h - discriminant.sqrt()) / a
     }
 }
 
@@ -132,7 +132,6 @@ mod tests {
         let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
         let pixel_color = ray_color(r);
 
-        // We use epsilon checks here too, as unit_vector() involves a sqrt()
         let expected = Color::new(0.5, 0.5, 1.0);
         assert!((pixel_color.x - expected.x).abs() < 1e-10);
         assert!((pixel_color.y - expected.y).abs() < 1e-10);
