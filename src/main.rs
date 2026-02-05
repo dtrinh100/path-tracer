@@ -4,10 +4,10 @@ mod color;
 mod ray;
 mod vec3;
 
-use vec3::Vec3;
-use vec3::Point3;
-use ray::Ray;
 use color::Color;
+use ray::Ray;
+use vec3::Point3;
+use vec3::Vec3;
 
 // Based on the sphere intersection equation, we end up with a quadratic formula.
 // Using the quadratic formula's discriminant, we can then figure out if the ray intersects
@@ -18,34 +18,47 @@ use color::Color;
 // Note to self: While we could use this formula in shader code, learn to use signed
 // distance functions instead.
 fn hit_sphere(center: Point3, radius: f64, r: &Ray) -> f64 {
-   let origin_center = center - r.origin();
-   let a = Vec3::dot(r.direction(), r.direction());
-   let b = -2.0 * Vec3::dot(r.direction(), origin_center);
-   let c = Vec3::dot(origin_center, origin_center) - radius * radius;
-   let discriminant = b*b - 4.0*a*c;
-   
-   // Return -1.0 if it's a miss, otherwise return the solution to the quadratic equation
-   if discriminant < 0.0 {
-    -1.0
-   } else {
-    (-b - discriminant.sqrt()) / (2.0 * a)
-   }
+    let origin_center = center - r.origin();
+    let a = Vec3::dot(r.direction(), r.direction());
+    let b = -2.0 * Vec3::dot(r.direction(), origin_center);
+    let c = Vec3::dot(origin_center, origin_center) - radius * radius;
+    let discriminant = b * b - 4.0 * a * c;
+
+    // Return -1.0 if it's a miss, otherwise return the solution to the quadratic equation
+    if discriminant < 0.0 {
+        -1.0
+    } else {
+        (-b - discriminant.sqrt()) / (2.0 * a)
+    }
 }
 
 // Use the linear lerp formula: blendedValue=(1−a)⋅startValue+a⋅endValue
 fn ray_color(r: Ray) -> Color {
-    let t =  hit_sphere(Point3 { x: 0.0, y: 0.0, z: -1.0 }, 0.5, &r);
+    let t = hit_sphere(
+        Point3 {
+            x: 0.0,
+            y: 0.0,
+            z: -1.0,
+        },
+        0.5,
+        &r,
+    );
 
     if t > 0.0 {
-        // The formula for the normal vector here is the ray point minus the center. 
+        // The formula for the normal vector here is the ray point minus the center.
         // The value of the surface normal is between -1.0 and 1.0
         let normal_vector = Vec3::unit_vector(r.at(t) - Vec3::new(0.0, 0.0, -1.0));
-        return 0.5*Color::new(normal_vector.x+1.0, normal_vector.y+1.0, normal_vector.z+1.0)
+        return 0.5
+            * Color::new(
+                normal_vector.x + 1.0,
+                normal_vector.y + 1.0,
+                normal_vector.z + 1.0,
+            );
     }
 
     let unit_direction = vec3::Vec3::unit_vector(r.direction());
-    let a = 0.5*(unit_direction.y + 1.0);
-    (1.0-a)*Color::new(1.0, 1.0, 1.0) + a*Color::new(0.5, 0.7, 1.0)
+    let a = 0.5 * (unit_direction.y + 1.0);
+    (1.0 - a) * Color::new(1.0, 1.0, 1.0) + a * Color::new(0.5, 0.7, 1.0)
 }
 
 fn main() {
@@ -83,7 +96,8 @@ fn main() {
         eprint!("\rScanlines remaining: {:3} ", image_height - j);
         io::stderr().flush().unwrap();
         for i in 0..image_width {
-            let pixel_center = pixel00_loc + (i as f64 * pixel_delta_u) + (j as f64 * pixel_delta_v);
+            let pixel_center =
+                pixel00_loc + (i as f64 * pixel_delta_u) + (j as f64 * pixel_delta_v);
             let ray_direction = pixel_center - camera_center;
             let r = Ray::new(camera_center, ray_direction);
 
@@ -101,10 +115,10 @@ mod tests {
 
     #[test]
     fn test_hit_sphere() {
-let center = Point3::new(0.0, 0.0, -1.0);
-    let radius = 0.5;
+        let center = Point3::new(0.0, 0.0, -1.0);
+        let radius = 0.5;
 
-    let ray_direct = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
+        let ray_direct = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
         let t = hit_sphere(center, radius, &ray_direct);
         assert!(t > 0.0, "Ray should have hit the sphere");
         assert!((t - 0.5).abs() < 1e-10, "Hit distance should be 0.5");
@@ -115,7 +129,7 @@ let center = Point3::new(0.0, 0.0, -1.0);
 
     #[test]
     fn test_ray_color_hit() {
-let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
+        let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
         let pixel_color = ray_color(r);
 
         // We use epsilon checks here too, as unit_vector() involves a sqrt()
@@ -131,7 +145,7 @@ let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
         let pixel_color = ray_color(r);
 
         let expected_blue = Color::new(0.5, 0.7, 1.0);
-        
+
         // Using a small epsilon to avoid floating point precision errors
         assert!((pixel_color.x - expected_blue.x).abs() < 1e-10);
         assert!((pixel_color.y - expected_blue.y).abs() < 1e-10);
