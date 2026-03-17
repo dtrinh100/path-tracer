@@ -1,3 +1,4 @@
+use core::f64;
 use std::io::{self, Write};
 
 mod color;
@@ -7,6 +8,7 @@ mod ray;
 mod sphere;
 mod util;
 mod vec3;
+mod interval;
 
 use color::Color;
 use hittable::Hittable;
@@ -16,9 +18,12 @@ use sphere::Sphere;
 use vec3::Point3;
 use vec3::Vec3;
 
+use crate::interval::Interval;
+
 // Use the linear lerp formula: blendedValue=(1−a)⋅startValue+a⋅endValue
 fn ray_color(r: Ray, world: &dyn Hittable) -> Color {
-    if let Some(rec) = world.hit(&r, 0.0, f64::INFINITY) {
+    let ray_t = Interval::new(0.0, f64::INFINITY);
+    if let Some(rec) = world.hit(&r, &ray_t) {
         return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
     }
 

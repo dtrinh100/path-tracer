@@ -1,4 +1,5 @@
 use crate::hittable::{HitRecord, Hittable};
+use crate::interval::Interval;
 use crate::ray::Ray;
 
 pub struct HittableList {
@@ -22,12 +23,12 @@ impl HittableList {
 }
 
 impl Hittable for HittableList {
-    fn hit(&self, r: &Ray, ray_t_min: f64, ray_t_max: f64) -> Option<HitRecord> {
+    fn hit(&self, r: &Ray, ray_t: &Interval) -> Option<HitRecord> {
         let mut hit_anything: Option<HitRecord> = None;
-        let mut closest_so_far = ray_t_max;
+        let mut closest_so_far = ray_t.max;
 
         for object in &self.objects {
-            if let Some(temp_rec) = object.hit(r, ray_t_min, closest_so_far) {
+            if let Some(temp_rec) = object.hit(r, &Interval { min: ray_t.min, max: closest_so_far }) {
                 closest_so_far = temp_rec.t;
                 hit_anything = Some(temp_rec);
             }
