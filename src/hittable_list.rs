@@ -16,10 +16,6 @@ impl HittableList {
     pub fn add(&mut self, object: Box<dyn Hittable>) {
         self.objects.push(object);
     }
-
-    pub fn clear(&mut self) {
-        self.objects.clear();
-    }
 }
 
 impl Hittable for HittableList {
@@ -28,7 +24,13 @@ impl Hittable for HittableList {
         let mut closest_so_far = ray_t.max;
 
         for object in &self.objects {
-            if let Some(temp_rec) = object.hit(r, &Interval { min: ray_t.min, max: closest_so_far }) {
+            if let Some(temp_rec) = object.hit(
+                r,
+                &Interval {
+                    min: ray_t.min,
+                    max: closest_so_far,
+                },
+            ) {
                 closest_so_far = temp_rec.t;
                 hit_anything = Some(temp_rec);
             }
