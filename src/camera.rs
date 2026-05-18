@@ -6,12 +6,15 @@ use crate::{
     vec3::{Point3, Vec3},
 };
 
+use rand::{RngExt, rng};
 use std::io::{self, Write};
 
 pub struct Camera {
     pub aspect_ratio: f64,
     pub image_width: i32,
+    pub samples_per_pixel: i32,
 
+    pixel_samples_scale: f64,
     center: Point3,
     image_height: i32,
     pixel00_loc: Point3,
@@ -20,11 +23,13 @@ pub struct Camera {
 }
 
 impl Camera {
-    pub fn new(aspect_ratio: f64, image_width: i32) -> Self {
+    pub fn new(aspect_ratio: f64, image_width: i32, samples_per_pixel: i32) -> Self {
         let mut cam = Self {
             aspect_ratio,
             image_width,
+            samples_per_pixel,
             image_height: 0,
+            pixel_samples_scale: 0.0,
             center: Point3::new(0.0, 0.0, 0.0),
             pixel00_loc: Point3::new(0.0, 0.0, 0.0),
             pixel_delta_u: Vec3::new(0.0, 0.0, 0.0),
@@ -42,14 +47,13 @@ impl Camera {
             eprint!("\rScanlines remaining: {:3} ", self.image_height - j);
             io::stderr().flush().unwrap();
             for i in 0..self.image_width {
-                let pixel_center = self.pixel00_loc
-                    + (i as f64 * self.pixel_delta_u)
-                    + (j as f64 * self.pixel_delta_v);
-                let ray_direction = pixel_center - self.center;
-                let r = Ray::new(self.center, ray_direction);
+                let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+                for _sample in 0..self.samples_per_pixel {
+                    let r = self.get_ray(i, j);
+                    pixel_color = pixel_color + self.ray_color(&r, world);
+                }
 
-                let pixel_color = self.ray_color(&r, world);
-                color::write_color(pixel_color);
+                color::write_color(self.pixel_samples_scale * pixel_color);
             }
         }
 
@@ -59,6 +63,7 @@ impl Camera {
     fn initialize(&mut self) {
         self.image_height = (self.image_width as f64 / self.aspect_ratio) as i32;
         self.image_height = self.image_height.max(1);
+        self.pixel_samples_scale = 1.0 / (self.samples_per_pixel as f64);
 
         // Distance from camera to viewport
         let focal_length = 1.0;
@@ -96,6 +101,23 @@ impl Camera {
         let a = 0.5 * (unit_direction.y + 1.0);
         (1.0 - a) * Color::new(1.0, 1.0, 1.0) + a * Color::new(0.5, 0.7, 1.0)
     }
+
+    fn get_ray(&self, i: i32, j: i32) -> Ray {
+        let offset = self.sample_square();
+        let pixel_sample = self.pixel00_loc
+            + (i as f64 + offset.x) * self.pixel_delta_u
+            + (j as f64 + offset.y) * self.pixel_delta_v;
+        let ray_origin = self.center;
+        let ray_direction = pixel_sample - ray_origin;
+
+        return Ray::new(ray_origin, ray_direction);
+    }
+
+    fn sample_square(&self) -> Vec3 {
+        let mut rng = rng();
+
+        Vec3::new(rng.random::<f64>() - 0.5, rng.random::<f64>() - 0.5, 0.0)
+    }
 }
 
 #[cfg(test)]
@@ -106,7 +128,7 @@ mod tests {
 
     #[test]
     fn test_ray_color_hit() {
-        let cam = Camera::new(1.0, 100);
+        let cam = Camera::new(1.0, 100, 100);
         let mut world = HittableList::new();
         world.add(Box::new(Sphere::new(Point3::new(0.0, 0.0, -1.0), 0.5)));
 
@@ -122,7 +144,7 @@ mod tests {
 
     #[test]
     fn test_ray_color_sky_top() {
-        let cam = Camera::new(1.0, 100);
+        let cam = Camera::new(1.0, 100, 100);
         let world = HittableList::new();
 
         let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
@@ -137,7 +159,7 @@ mod tests {
 
     #[test]
     fn test_ray_color_sky_bottom() {
-        let cam = Camera::new(1.0, 100);
+        let cam = Camera::new(1.0, 100, 100);
         let world = HittableList::new();
 
         let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, -1.0, 0.0));
