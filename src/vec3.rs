@@ -1,4 +1,5 @@
 use std::ops::{Add, Div, Index, IndexMut, Mul, Neg, Sub};
+use rand::{RngExt, rng};
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub struct Vec3 {
@@ -10,6 +11,16 @@ pub struct Vec3 {
 impl Vec3 {
     pub fn new(x: f64, y: f64, z: f64) -> Self {
         Self { x, y, z }
+    }
+
+    pub fn random() -> Self {
+        let mut rng = rng();
+        Self::new(rng.random::<f64>(), rng.random::<f64>(), rng.random::<f64>())
+    }
+
+    pub fn random_range(min: f64, max: f64) -> Self {
+        let mut rng = rng();
+         Self::new(rng.random_range(min..max), rng.random_range(min..max), rng.random_range(min..max))
     }
 
     pub fn dot(self, other: Vec3) -> f64 {
@@ -34,6 +45,25 @@ impl Vec3 {
 
     pub fn unit_vector(self) -> Self {
         self / self.length()
+    }
+
+    pub fn random_unit_vector() -> Self {
+        loop {
+            let p = Self::random_range(-1.0, 1.0);
+            let lensq = p.length_squared();
+            if 1e-160 < lensq && lensq <= 1.0 {
+                return p / lensq.sqrt()
+            }
+        }
+    }
+
+    pub fn random_on_hemisphere(normal: Vec3) -> Self {
+        let on_unit_sphere = Self::random_unit_vector();
+        if on_unit_sphere.dot(normal) > 0.0 {
+            on_unit_sphere
+        } else {
+            -on_unit_sphere
+        }
     }
 }
 

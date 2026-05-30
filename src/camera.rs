@@ -2,7 +2,7 @@ use crate::{
     color::{self, Color},
     hittable::Hittable,
     interval::Interval,
-    ray::Ray,
+    ray::{self, Ray},
     vec3::{Point3, Vec3},
 };
 
@@ -94,7 +94,8 @@ impl Camera {
     fn ray_color(&self, r: &Ray, world: &dyn Hittable) -> Color {
         let ray_t = Interval::new(0.0, f64::INFINITY);
         if let Some(rec) = world.hit(r, &ray_t) {
-            return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
+            let direction = Vec3::random_on_hemisphere(rec.normal);
+            return 0.5 * self.ray_color(&Ray::new(rec.p, direction), world);
         }
 
         let unit_direction = Vec3::unit_vector(r.direction());
