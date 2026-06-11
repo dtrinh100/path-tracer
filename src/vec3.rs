@@ -1,5 +1,5 @@
-use std::ops::{Add, Div, Index, IndexMut, Mul, Neg, Sub};
 use rand::{RngExt, rng};
+use std::ops::{Add, Div, Index, IndexMut, Mul, Neg, Sub};
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub struct Vec3 {
@@ -15,12 +15,20 @@ impl Vec3 {
 
     pub fn random() -> Self {
         let mut rng = rng();
-        Self::new(rng.random::<f64>(), rng.random::<f64>(), rng.random::<f64>())
+        Self::new(
+            rng.random::<f64>(),
+            rng.random::<f64>(),
+            rng.random::<f64>(),
+        )
     }
 
     pub fn random_range(min: f64, max: f64) -> Self {
         let mut rng = rng();
-         Self::new(rng.random_range(min..max), rng.random_range(min..max), rng.random_range(min..max))
+        Self::new(
+            rng.random_range(min..max),
+            rng.random_range(min..max),
+            rng.random_range(min..max),
+        )
     }
 
     pub fn dot(self, other: Vec3) -> f64 {
@@ -52,7 +60,7 @@ impl Vec3 {
             let p = Self::random_range(-1.0, 1.0);
             let lensq = p.length_squared();
             if 1e-160 < lensq && lensq <= 1.0 {
-                return p / lensq.sqrt()
+                return p / lensq.sqrt();
             }
         }
     }

@@ -2,7 +2,7 @@ use crate::{
     color::{self, Color},
     hittable::Hittable,
     interval::Interval,
-    ray::{self, Ray},
+    ray::Ray,
     vec3::{Point3, Vec3},
 };
 
@@ -13,6 +13,7 @@ pub struct Camera {
     pub aspect_ratio: f64,
     pub image_width: i32,
     pub samples_per_pixel: i32,
+    pub max_depth: i32,
 
     pixel_samples_scale: f64,
     center: Point3,
@@ -23,11 +24,17 @@ pub struct Camera {
 }
 
 impl Camera {
-    pub fn new(aspect_ratio: f64, image_width: i32, samples_per_pixel: i32) -> Self {
+    pub fn new(
+        aspect_ratio: f64,
+        image_width: i32,
+        samples_per_pixel: i32,
+        max_depth: i32,
+    ) -> Self {
         let mut cam = Self {
             aspect_ratio,
             image_width,
             samples_per_pixel,
+            max_depth,
             image_height: 0,
             pixel_samples_scale: 0.0,
             center: Point3::new(0.0, 0.0, 0.0),
@@ -50,7 +57,7 @@ impl Camera {
                 let mut pixel_color = Color::new(0.0, 0.0, 0.0);
                 for _sample in 0..self.samples_per_pixel {
                     let r = self.get_ray(i, j);
-                    pixel_color = pixel_color + self.ray_color(&r, world);
+                    pixel_color = pixel_color + self.ray_color(&r, self.max_depth, world);
                 }
 
                 color::write_color(self.pixel_samples_scale * pixel_color);
@@ -91,11 +98,15 @@ impl Camera {
     }
 
     // Use the linear lerp formula: blendedValue=(1−a)⋅startValue+a⋅endValue
-    fn ray_color(&self, r: &Ray, world: &dyn Hittable) -> Color {
-        let ray_t = Interval::new(0.0, f64::INFINITY);
+    fn ray_color(&self, r: &Ray, depth: i32, world: &dyn Hittable) -> Color {
+        if depth <= 0 {
+            return Color::new(0.0, 0.0, 0.0);
+        }
+
+        let ray_t = Interval::new(0.001, f64::INFINITY);
         if let Some(rec) = world.hit(r, &ray_t) {
             let direction = Vec3::random_on_hemisphere(rec.normal);
-            return 0.5 * self.ray_color(&Ray::new(rec.p, direction), world);
+            return 0.5 * self.ray_color(&Ray::new(rec.p, direction), depth - 1, world);
         }
 
         let unit_direction = Vec3::unit_vector(r.direction());
@@ -129,27 +140,25 @@ mod tests {
 
     #[test]
     fn test_ray_color_hit() {
-        let cam = Camera::new(1.0, 100, 100);
+        let cam = Camera::new(1.0, 100, 100, 10);
         let mut world = HittableList::new();
         world.add(Box::new(Sphere::new(Point3::new(0.0, 0.0, -1.0), 0.5)));
 
         let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
-        let pixel_color = cam.ray_color(&r, &world);
+        let pixel_color = cam.ray_color(&r, 10, &world);
 
-        let expected = Color::new(0.5, 0.5, 1.0);
-
-        assert!((pixel_color.x - expected.x).abs() < 1e-10);
-        assert!((pixel_color.y - expected.y).abs() < 1e-10);
-        assert!((pixel_color.z - expected.z).abs() < 1e-10);
+        assert!(pixel_color.x >= 0.0 && pixel_color.x <= 0.5);
+        assert!(pixel_color.y >= 0.0 && pixel_color.y <= 0.5);
+        assert!(pixel_color.z >= 0.0 && pixel_color.z <= 0.5);
     }
 
     #[test]
     fn test_ray_color_sky_top() {
-        let cam = Camera::new(1.0, 100, 100);
+        let cam = Camera::new(1.0, 100, 100, 10);
         let world = HittableList::new();
 
         let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
-        let pixel_color = cam.ray_color(&r, &world);
+        let pixel_color = cam.ray_color(&r, 10, &world);
 
         let expected_blue = Color::new(0.5, 0.7, 1.0);
 
@@ -160,11 +169,11 @@ mod tests {
 
     #[test]
     fn test_ray_color_sky_bottom() {
-        let cam = Camera::new(1.0, 100, 100);
+        let cam = Camera::new(1.0, 100, 100, 10);
         let world = HittableList::new();
 
         let r = Ray::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, -1.0, 0.0));
-        let pixel_color = cam.ray_color(&r, &world);
+        let pixel_color = cam.ray_color(&r, 10, &world);
 
         let expected_white = Color::new(1.0, 1.0, 1.0);
 
